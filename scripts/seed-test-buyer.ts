@@ -6,8 +6,9 @@
  * profile. Registering through the form produces all three; this produces the same shape directly,
  * with the email pre-confirmed.
  *
- * Idempotent: re-running resets the password and re-asserts every field, so a test account someone
- * has poked at can always be restored to a known state.
+ * Re-running re-asserts every field, so a test account someone has poked at can always be restored
+ * to a known state. Each run also sets a new random password and prints it: this is a live account,
+ * so its password can't be written down here.
  *
  *     npm run seed:test-buyer -- --dry-run   # report what would change, write nothing
  *     npm run seed:test-buyer                # create or repair
@@ -19,6 +20,7 @@
 
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import crypto from "node:crypto";
 import { cert, initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
@@ -50,7 +52,6 @@ const CUSTOMERS = "storeCustomers";
 
 const TEST_BUYER = {
   email: "test@rnr.com",
-  password: "rnr123!",
   firstName: "Test",
   lastName: "Buyer",
   /** Canonical 11-digit form, as `normalizePhone` would store it. */
@@ -70,6 +71,7 @@ const TEST_BUYER = {
   prcStatus: "verified" as const,
 };
 
+const PASSWORD = crypto.randomBytes(12).toString("base64url");
 const DRY_RUN = process.argv.includes("--dry-run");
 
 initializeApp({
@@ -100,7 +102,7 @@ async function main() {
       console.log("  → would reset password, displayName, and emailVerified = true");
     } else {
       await auth.updateUser(uid, {
-        password: TEST_BUYER.password,
+        password: PASSWORD,
         displayName,
         emailVerified: true,
       });
@@ -113,7 +115,7 @@ async function main() {
     // Created verified outright, so no confirmation email is ever sent for this address.
     const created = await auth.createUser({
       email: TEST_BUYER.email,
-      password: TEST_BUYER.password,
+      password: PASSWORD,
       displayName,
       emailVerified: true,
     });
@@ -124,20 +126,16 @@ async function main() {
   // ── 2. Customer profile ─────────────────────────────────────────────────────────────────────
   if (DRY_RUN) {
     console.log(`\nWould write ${CUSTOMERS}/${uid}:`);
-    const { password: _pw, ...profile } = TEST_BUYER;
-    void _pw;
-    console.log(JSON.stringify(profile, null, 2));
+    console.log(JSON.stringify(TEST_BUYER, null, 2));
     return;
   }
 
   const ref = db.collection(CUSTOMERS).doc(uid);
   const snap = await ref.get();
-  const { password: _pw, ...profile } = TEST_BUYER;
-  void _pw;
 
   await ref.set(
     {
-      ...profile,
+      ...TEST_BUYER,
       // Preserve the original creation time on a repair, so the account doesn't look brand new.
       createdAt: snap.exists ? snap.data()?.createdAt : FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
@@ -148,7 +146,7 @@ async function main() {
 
   console.log(`\nSign in at /account/login`);
   console.log(`  email    ${TEST_BUYER.email}`);
-  console.log(`  password ${TEST_BUYER.password}`);
+  console.log(`  password ${PASSWORD}`);
 }
 
 main()

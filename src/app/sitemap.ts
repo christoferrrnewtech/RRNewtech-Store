@@ -1,66 +1,64 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/constants";
 import { brandProductHref } from "@/lib/products";
-import { getAllProducts } from "@/lib/catalog";
-import { getBrands, getCategories } from "@/lib/content";
+import { sessionHref } from "@/components/education/Sessions";
+import { getBrands, getCategoriesWithProducts, getSessions } from "@/lib/content";
 
 /**
- * Dynamic sitemap — regenerates from the catalog so every product & category is discoverable.
- * Brands and products come from Firestore; if it isn't reachable (e.g. before credentials are
- * configured) the sitemap still lists the static + category routes.
+ * Built on every request. Prerendered, it froze at the last deploy: products renamed since then
+ * were listed at dead addresses and their new ones not at all.
+ */
+export const dynamic = "force-dynamic";
+
+/**
+ * Every page worth indexing: published brands and products, stocked categories, upcoming sessions.
+ *
+ * A failed Firestore read is deliberately not caught. An error makes Google retry and keep the
+ * sitemap it has; a short list served as a success tells it the missing pages are gone.
+ *
+ * No `lastModified`: nothing records when a page really changed, and Google ignores the field on
+ * sites where it is wrong.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
+  const [brands, categories, sessions] = await Promise.all([
+    getBrands(),
+    getCategoriesWithProducts(),
+    getSessions(),
+  ]);
 
-  const staticRoutes: MetadataRoute.Sitemap = [
-    { url: SITE.url, lastModified: now, changeFrequency: "daily", priority: 1.0 },
-    { url: `${SITE.url}/shop`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
-    { url: `${SITE.url}/education-training`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE.url}/brands`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${SITE.url}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE.url}/contact`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE.url}/request-quote`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${SITE.url}/faq`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE.url}/shipping-returns`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
-    { url: `${SITE.url}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
-    { url: `${SITE.url}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
-  ];
-
-  const categoryRoutes: MetadataRoute.Sitemap = (await getCategories().catch(() => [])).map((c) => ({
-    url: `${SITE.url}/categories/${c.slug}`,
-    lastModified: now,
-    changeFrequency: "weekly",
-    priority: 0.7,
-  }));
-
-  let brandRoutes: MetadataRoute.Sitemap = [];
-  let brandProductRoutes: MetadataRoute.Sitemap = [];
-  let productRoutes: MetadataRoute.Sitemap = [];
-  try {
-    const [brands, products] = await Promise.all([getBrands(), getAllProducts()]);
-    brandRoutes = brands.map((b) => ({
-      url: `${SITE.url}/brands/${b.slug}`,
-      lastModified: now,
-      changeFrequency: "monthly",
+  return [
+    { url: SITE.url, changeFrequency: "daily", priority: 1.0 },
+    { url: `${SITE.url}/shop`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE.url}/education-training`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${SITE.url}/brands`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${SITE.url}/about`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE.url}/contact`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE.url}/request-quote`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${SITE.url}/faq`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${SITE.url}/shipping-returns`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${SITE.url}/privacy`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE.url}/terms`, changeFrequency: "yearly", priority: 0.2 },
+    ...categories.map((c) => ({
+      url: `${SITE.url}/categories/${c.slug}`,
+      changeFrequency: "weekly" as const,
       priority: 0.7,
-    }));
-    brandProductRoutes = brands.flatMap((b) =>
+    })),
+    ...brands.map((b) => ({
+      url: `${SITE.url}/brands/${b.slug}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
+    ...brands.flatMap((b) =>
       b.products.map((p) => ({
         url: `${SITE.url}${brandProductHref(b.slug, p)}`,
-        lastModified: now,
         changeFrequency: "monthly" as const,
         priority: 0.6,
       })),
-    );
-    productRoutes = products.map((p) => ({
-      url: `${SITE.url}/products/${p.slug}`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    }));
-  } catch {
-    // Firestore unavailable — fall back to the static + category routes only.
-  }
-
-  return [...staticRoutes, ...categoryRoutes, ...brandRoutes, ...brandProductRoutes, ...productRoutes];
+    ),
+    ...sessions.map((s) => ({
+      url: `${SITE.url}${sessionHref(s)}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.5,
+    })),
+  ];
 }

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/analytics/JsonLd";
 import { Container } from "@/components/ui/Container";
 import { SITE, FREE_SHIPPING_THRESHOLD } from "@/lib/constants";
 import { formatPHP } from "@/lib/format";
-import { FLAT_SHIPPING_FEE } from "@/lib/shipping";
+import { ORGANIZATION_ID } from "@/lib/seo";
+import { FLAT_SHIPPING_FEE, SHIPPING_LINE_DESCRIPTION } from "@/lib/shipping";
 
 export const metadata: Metadata = {
   title: "Shipping & Returns",
@@ -11,9 +13,48 @@ export const metadata: Metadata = {
   alternates: { canonical: "/shipping-returns" },
 };
 
+const php = (amount: { value: number } | { minValue: number } | { maxValue: number }) => ({
+  "@type": "MonetaryAmount",
+  currency: "PHP",
+  ...amount,
+});
+
+const deliveryRate = (orderValue: object, fee: number) => ({
+  "@type": "ShippingConditions",
+  shippingDestination: { "@type": "DefinedRegion", addressCountry: SITE.address.countryCode },
+  orderValue,
+  shippingRate: php({ value: fee }),
+});
+
+/**
+ * What checkout charges for delivery (see lib/shipping.ts), so Google can show it beside products.
+ *
+ * Delivery times and the returns policy are left out on purpose: the page still says its terms are
+ * placeholders, and this would publish them to search results as fact. Add `transitTime` and
+ * `hasMerchantReturnPolicy` here once they are confirmed.
+ */
+const shippingSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": ORGANIZATION_ID,
+  name: SITE.legalName,
+  url: SITE.url,
+  hasShippingService: {
+    "@type": "ShippingService",
+    name: SHIPPING_LINE_DESCRIPTION,
+    fulfillmentType: "https://schema.org/FulfillmentTypeDelivery",
+    shippingConditions: [
+      // Prices are whole pesos, so the last paid order is one peso under the threshold.
+      deliveryRate(php({ maxValue: FREE_SHIPPING_THRESHOLD - 1 }), FLAT_SHIPPING_FEE),
+      deliveryRate(php({ minValue: FREE_SHIPPING_THRESHOLD }), 0),
+    ],
+  },
+};
+
 export default function ShippingReturnsPage() {
   return (
     <Container className="max-w-3xl py-12">
+      <JsonLd data={shippingSchema} />
       <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold text-fg">
         Shipping &amp; Returns
       </h1>

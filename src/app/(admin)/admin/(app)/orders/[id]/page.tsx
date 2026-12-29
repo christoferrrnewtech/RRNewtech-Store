@@ -89,13 +89,18 @@ export default async function AdminOrderPage({
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <Link
-                      href={line.href}
-                      target="_blank"
-                      className="font-medium text-fg hover:text-brand-700"
-                    >
-                      {line.name}
-                    </Link>
+                    {/* "catalog" lines are from the removed placeholder products: no page to link to. */}
+                    {line.source === "brand" ? (
+                      <Link
+                        href={line.href}
+                        target="_blank"
+                        className="font-medium text-fg hover:text-brand-700"
+                      >
+                        {line.name}
+                      </Link>
+                    ) : (
+                      <span className="font-medium text-fg">{line.name}</span>
+                    )}
                     <p className="mt-0.5 text-sm text-muted">
                       {line.quantity} × {formatPHP(line.price)}
                       {line.unit && ` / ${line.unit}`}

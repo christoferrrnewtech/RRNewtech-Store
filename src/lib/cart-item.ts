@@ -6,27 +6,29 @@
  * The cart store itself is `"use client"`, so it can't hand these helpers back to a server
  * component — hence the split, same reasoning as `brands/[slug]/sections.ts`.
  *
- * The store carries TWO product models with independent id namespaces: catalog `Product` (keyed by
- * slug, from `R&RLandingPage/product`) and `BrandProduct` (keyed by id, nested under a brand). A
- * cart line records which one it came from so the two can never collide on a single key, and
- * stores its own `href` so the cart renders links without re-fetching either catalog.
+ * Every product is a `BrandProduct` (keyed by id, nested under a brand). A cart line stores its own
+ * `href` so the cart renders links without re-fetching the brand.
  */
 
-import { brandProductHref, CATEGORY_MAP, type Product } from "@/lib/products";
+import { brandProductHref } from "@/lib/products";
 import type { BrandProduct } from "@/lib/content";
 
 /** Highest quantity allowed on a single line. Keeps a stuck "+" from reaching absurd totals. */
 export const MAX_QUANTITY = 99;
 
-/** Which catalog a cart line came from. */
+/**
+ * Which catalog a line came from. "catalog" is retired: it was the placeholder `/products/*` seed
+ * catalog, now removed. The value survives only so orders placed back then still read correctly —
+ * nothing creates one any more, and `isCartItem` drops any still sitting in a saved cart.
+ */
 export type CartItemSource = "catalog" | "brand";
 
 export type CartItem = {
   /** Collision-proof line key, `${source}:${id}` — the dedupe key for the whole cart. */
   key: string;
-  /** Which catalog the line came from. The two have independent id namespaces. */
+  /** Always "brand" for a live cart line — see CartItemSource. */
   source: CartItemSource;
-  /** Natural id within the source: catalog `Product.slug`, or `BrandProduct.id`. */
+  /** `BrandProduct.id`. */
   id: string;
   /** Canonical detail-page URL, stored so the cart links out without re-fetching. */
   href: string;
@@ -49,27 +51,6 @@ export type NewCartItem = Omit<CartItem, "quantity">;
 export function clampQuantity(n: number): number {
   if (!Number.isFinite(n)) return 1;
   return Math.min(MAX_QUANTITY, Math.max(1, Math.floor(n)));
-}
-
-/**
- * Cart line for a catalog product (`/products/[slug]`).
- *
- * `category` carries the human-readable name rather than the slug — it is what analytics reports
- * on and what the cart would surface to a customer.
- */
-export function catalogCartItem(product: Product, image: string): NewCartItem {
-  return {
-    key: `catalog:${product.slug}`,
-    source: "catalog",
-    id: product.slug,
-    href: `/products/${product.slug}`,
-    name: product.name,
-    price: product.price,
-    unit: product.unit,
-    sku: product.sku,
-    category: CATEGORY_MAP[product.category].name,
-    image,
-  };
 }
 
 /**
@@ -113,7 +94,8 @@ export function isCartItem(value: unknown): value is CartItem {
 
   return (
     isNonEmptyString(i.key) &&
-    (i.source === "catalog" || i.source === "brand") &&
+    // "catalog" lines point at the removed placeholder products: unbuyable, and their links 404.
+    i.source === "brand" &&
     isNonEmptyString(i.id) &&
     isNonEmptyString(i.href) &&
     (i.href as string).startsWith("/") &&

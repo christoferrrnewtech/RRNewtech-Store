@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { BrandProductCard } from "@/components/shop/BrandProductCard";
 import { LoadMoreGrid } from "@/components/home/LoadMoreGrid";
 import { getBrands, getCategories } from "@/lib/content";
+import { cardProduct } from "@/lib/products";
 import type { CatalogSort } from "@/components/home/HomeCatalog";
 
 /**
@@ -80,7 +80,6 @@ export async function AllProductsGrid({
       product,
       brandName: b.name,
       brandSlug: b.slug,
-      brandLogo: b.logo,
     })),
   );
 
@@ -187,19 +186,17 @@ export async function AllProductsGrid({
         </p>
         {toolbar}
       </div>
-      <LoadMoreGrid initialRows={4} stepRows={2} className={gridClassName}>
-        {items.map((it) => (
-          <BrandProductCard
-            key={`${it.brandSlug}-${it.product.id}`}
-            product={it.product}
-            brandName={it.brandName}
-            brandSlug={it.brandSlug}
-            brandLogo={it.brandLogo}
-            categoryLabel={labelFor(it.product.category, it.product.subcategory)}
-            showBrand
-          />
-        ))}
-      </LoadMoreGrid>
+      <LoadMoreGrid
+        products={items.map((it) => ({
+          product: cardProduct(it.product),
+          brandSlug: it.brandSlug,
+          categoryLabel: labelFor(it.product.category, it.product.subcategory),
+        }))}
+        brands={Object.fromEntries(brands.map((b) => [b.slug, { name: b.name, logo: b.logo }]))}
+        initialRows={4}
+        stepRows={2}
+        className={gridClassName}
+      />
     </>
   );
 }

@@ -12,6 +12,7 @@
     "webhook:test": "tsx scripts/paymongo-webhook.ts",
     "sync:locations": "tsx scripts/sync-locations.ts",
     "verify:account": "tsx scripts/verify-account.ts",
+    "admin:password": "tsx scripts/set-admin-password.ts",
     "seed:test-buyer": "tsx scripts/seed-test-buyer.ts",
     "backfill:email-case": "tsx scripts/backfill-email-case.ts"
   },

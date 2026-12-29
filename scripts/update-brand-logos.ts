@@ -5,7 +5,7 @@
  * The storefront reads each brand's `logo` from the live `R&RLandingPage/brand` document, so the
  * path has to be repointed there. This script updates ONLY the `logo` field of each brand (a
  * dotted-field `update`), leaving products, `featuredOnHome`, status and everything else untouched
- * — unlike `npm run seed`, which rebuilds brands from PRODUCT_SEED and would wipe admin edits.
+ * — unlike `npm run seed`, which rebuilds brands with no products and would wipe admin edits.
  *
  * Deploy the new `public/brand-logos/*.webp` files FIRST, then run:
  *

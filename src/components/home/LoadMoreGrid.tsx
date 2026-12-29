@@ -1,8 +1,10 @@
 "use client";
 
-import { Children, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { BrandProductCard } from "@/components/shop/BrandProductCard";
 import { Button } from "@/components/ui/Button";
 import { GRID_CLASS, useGridColumns } from "@/components/home/RowGrid";
+import type { BrandProduct } from "@/lib/content";
 
 /**
  * How far below the viewport the sentinel counts as "reached", so the next rows are already in
@@ -10,33 +12,47 @@ import { GRID_CLASS, useGridColumns } from "@/components/home/RowGrid";
  */
 const PREFETCH_MARGIN = "600px";
 
+export type GridProduct = {
+  /** From `cardProduct()` — the whole list is written into the page. */
+  product: BrandProduct;
+  brandSlug: string;
+  /** "Category · Subcategory", shown after the brand. */
+  categoryLabel?: string;
+};
+
+/** The first row at the widest, whose photos are on screen straight away. */
+const EAGER_CARDS = 4;
+
 /**
- * Progressive product grid. The card children are rendered on the server (so `BrandProductCard` can
- * stay a server component) and passed in; this client wrapper only controls how many are visible.
+ * Progressive product grid. Takes product data rather than rendered cards: a card's markup is
+ * several times the size of the data behind it, and every card used to be written into the page
+ * whether or not it was ever scrolled to, which made up most of /shop.
  *
  * Reveals whole ROWS, not a fixed product count: it measures the grid's live column count (which is
  * responsive — 2 / 3 / 4) and shows `rowsShown × columns` cards, so the last row is never a partial
  * orphan. The count re-derives on resize.
  *
- * Rows reveal on scroll rather than on a click. Nothing is fetched — every card is already in the
- * page — so this only raises a number, and the button it replaces stays as the fallback for the
+ * Rows reveal on scroll rather than on a click. Nothing is fetched — every product is already in
+ * the page — so this only raises a number, and the button it replaces stays as the fallback for the
  * case where IntersectionObserver isn't available.
  */
 export function LoadMoreGrid({
-  children,
+  products,
+  brands,
   initialRows = 4,
   stepRows = 2,
   className = GRID_CLASS,
 }: {
-  children: React.ReactNode;
+  products: GridProduct[];
+  /** Name and logo by brand slug, kept out of `products` so they aren't repeated for each one. */
+  brands: Record<string, { name: string; logo: string }>;
   initialRows?: number;
   stepRows?: number;
   /** Replaces the shared grid shell — for a narrower column (e.g. beside the /shop sidebar). The
    *  row measurement reads the live column count either way, so it adapts on its own. */
   className?: string;
 }) {
-  const items = Children.toArray(children);
-  const total = items.length;
+  const total = products.length;
 
   const gridRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -77,7 +93,18 @@ export function LoadMoreGrid({
   return (
     <div>
       <div ref={gridRef} className={className}>
-        {items.slice(0, visible)}
+        {products.slice(0, visible).map(({ product, brandSlug, categoryLabel }, i) => (
+          <BrandProductCard
+            key={`${brandSlug}-${product.id}`}
+            product={product}
+            brandName={brands[brandSlug].name}
+            brandSlug={brandSlug}
+            brandLogo={brands[brandSlug].logo}
+            categoryLabel={categoryLabel}
+            showBrand
+            eager={i < EAGER_CARDS}
+          />
+        ))}
       </div>
 
       {!done && (

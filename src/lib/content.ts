@@ -21,7 +21,7 @@ import { getDb, storeDoc, DOCS } from "@/lib/firebase";
 // Type-only, so no module side-effect crosses the server-only boundary in either direction. The
 // shape lives with the components that render it; this file just reads and writes it.
 import { sessionSlug, type Session } from "@/components/education/Sessions";
-import { type Product, CATEGORIES, brandSlug, brandProductSlugify } from "@/lib/products";
+import { CATEGORIES, brandSlug, brandProductSlugify } from "@/lib/products";
 import { SITE, type BrandGroup } from "@/lib/constants";
 import { toBannerStyle, type BannerStyle } from "@/lib/banner-style";
 
@@ -37,6 +37,8 @@ export type BrandProduct = {
   /** URL slug for the detail page, slugified from the name and deduped within the brand. Legacy
    *  products saved before this existed have none — the detail page falls back to matching `id`. */
   slug?: string;
+  /** Slugs this product had under earlier names. Its old addresses redirect to the current one. */
+  previousSlugs?: string[];
   name: string;
   /** Price in PHP (whole pesos). */
   price: number;
@@ -118,7 +120,7 @@ export type Banner = {
   order: number;
   /** Small uppercase label above the heading. */
   eyebrow?: string;
-  /** Hero headline (rendered as the page h1 on the first slide). */
+  /** Hero headline. */
   heading?: string;
   /** One or two sentences under the heading. */
   body?: string;
@@ -539,16 +541,6 @@ export async function getBrandBySlug(slug: string): Promise<Brand | undefined> {
   if (!map[slug]) return undefined;
   const brand = toBrand(slug, map[slug]);
   return brand.status === "published" ? brand : undefined;
-}
-
-/**
- * Brand wordmark to show in place of a product photo, for products flagged `useBrandLogo`.
- * Callers render it contained on a white plate — these logos carry their own backgrounds.
- */
-export async function productBrandLogo(product: Product): Promise<string | undefined> {
-  if (!product.useBrandLogo) return undefined;
-  const { brandSlug } = await import("@/lib/products");
-  return (await getBrandBySlug(brandSlug(product.brand)))?.logo;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

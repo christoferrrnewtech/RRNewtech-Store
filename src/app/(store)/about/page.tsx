@@ -5,7 +5,7 @@ import { AboutIntro } from "@/components/about/AboutIntro";
 import { TRUST_POINTS } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: "About Us",
+  title: "About Us: Dental Supplier in Makati",
   description:
     "R&R Newtech Dental Corporation supplies quality dental consumables, instruments, and equipment to clinics and dental professionals across the Philippines.",
   alternates: { canonical: "/about" },

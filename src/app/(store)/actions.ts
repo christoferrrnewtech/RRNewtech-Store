@@ -43,9 +43,8 @@ import { syncInquiryToHubSpot } from "@/lib/hubspot";
 import { type InquiryKind } from "@/lib/inquiry-status";
 import { getSessionCustomer } from "@/lib/customer-auth";
 import { rememberOrderAddress } from "@/lib/customer-addresses";
-import { getAllProducts } from "@/lib/catalog";
 import { getBrandBySlug } from "@/lib/content";
-import { brandProductHref, brandProductSlugify, productImageUrl } from "@/lib/products";
+import { brandProductHref, brandProductSlugify } from "@/lib/products";
 import { parseDescription, stripLinks } from "@/lib/product-description";
 import { clampQuantity } from "@/lib/cart-item";
 import {
@@ -171,8 +170,6 @@ function lineDescription(
  * subtotal. Lines whose product has since been deleted are dropped rather than guessed at.
  */
 async function reprice(posted: PostedLine[]): Promise<PricedLine[]> {
-  const catalog = posted.some((l) => l.source === "catalog") ? await getAllProducts() : [];
-
   // One read per brand rather than per line — a cart usually holds several items from the same one.
   const brandSlugs = new Set(
     posted.filter((l) => l.source === "brand").map((l) => brandSlugFromHref(l.href)).filter(Boolean),
@@ -189,27 +186,6 @@ async function reprice(posted: PostedLine[]): Promise<PricedLine[]> {
     const id = typeof line.id === "string" ? line.id : "";
     if (!id) continue;
     const quantity = clampQuantity(Number(line.quantity));
-
-    if (line.source === "catalog") {
-      const product = catalog.find((p) => p.slug === id);
-      if (!product) continue;
-      lines.push({
-        line: {
-          source: "catalog",
-          id: product.slug,
-          name: product.name,
-          sku: product.sku,
-          href: `/products/${product.slug}`,
-          image: productImageUrl(product),
-          unit: product.unit,
-          quantity,
-          price: product.price,
-          lineTotal: product.price * quantity,
-        },
-        description: lineDescription(product.summary, product.description, product.name),
-      });
-      continue;
-    }
 
     if (line.source === "brand") {
       const brand = brands.get(brandSlugFromHref(line.href));
@@ -290,9 +266,9 @@ async function requestOrigin(): Promise<string> {
 
 /**
  * PayMongo renders line-item images from its own servers, so a relative path is useless there.
- * Catalog images are absolute (picsum) and admin uploads are absolute (Firebase Storage), but a
- * brand product with no image of its own falls back to `brand.logo`, which for the seeded brands
- * is a repo-relative path like "/brand-logos/kerr.webp".
+ * Admin uploads are absolute (Firebase Storage), but a brand product with no image of its own falls
+ * back to `brand.logo`, which for the seeded brands is a repo-relative path like
+ * "/brand-logos/kerr.webp".
  *
  * Cosmetic only — an unreachable image simply doesn't render on the hosted page.
  */

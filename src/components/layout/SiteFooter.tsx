@@ -2,11 +2,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { Container } from "@/components/ui/Container";
 import { SITE } from "@/lib/constants";
-import { getCategories } from "@/lib/content";
+import { getCategoriesWithProducts } from "@/lib/content";
 
 export async function SiteFooter() {
   const year = new Date().getFullYear();
-  const categories = await getCategories().catch(() => []);
+  // Stocked ones only, so no page of the site links to an empty listing.
+  const categories = await getCategoriesWithProducts().catch(() => []);
 
   return (
     <footer className="bg-ink text-white/80">
@@ -38,7 +39,7 @@ export async function SiteFooter() {
           <h3 className="text-sm font-semibold text-white">Shop</h3>
           <ul className="mt-3 space-y-2 text-sm lg:mt-4">
             <li>
-              <Link href="/" className="text-white/70 hover:text-white">
+              <Link href="/shop" className="text-white/70 hover:text-white">
                 All products
               </Link>
             </li>

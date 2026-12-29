@@ -21,8 +21,8 @@ const dmSans = DM_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
-    default: `${SITE.name} — Dental Supplies & Equipment Online in the Philippines`,
-    template: `%s · ${SITE.name}`,
+    default: `Dental Supplies & Equipment Philippines | ${SITE.name}`,
+    template: `%s | ${SITE.shortName}`,
   },
   description: SITE.description,
   applicationName: SITE.name,
@@ -36,20 +36,15 @@ export const metadata: Metadata = {
     "R&R Newtech Dental",
   ],
   authors: [{ name: SITE.legalName, url: SITE.url }],
-  alternates: { canonical: "/", languages: { "en-PH": SITE.url } },
+  // No canonical, og:url or og:title here: every page that doesn't set its own inherits this object,
+  // and would tell Google and Facebook that it is the homepage. Next fills og:title and
+  // og:description from each page's own title and description.
   openGraph: {
     type: "website",
     locale: "en_PH",
-    url: SITE.url,
     siteName: SITE.name,
-    title: `${SITE.name} — Dental Supplies & Equipment Online`,
-    description: SITE.description,
   },
-  twitter: {
-    card: "summary_large_image",
-    title: `${SITE.name} — Dental Supplies & Equipment Online`,
-    description: SITE.description,
-  },
+  twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
   // Favicon + Apple touch icon are file-based: src/app/icon.png & src/app/apple-icon.png.
   // Next.js auto-generates the <link> tags, so no manual `icons` entry is needed here.

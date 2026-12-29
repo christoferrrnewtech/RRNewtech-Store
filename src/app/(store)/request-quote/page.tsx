@@ -8,9 +8,9 @@ import { customerName } from "@/lib/customers";
 import { formatPhone } from "@/lib/customer-fields";
 
 export const metadata: Metadata = {
-  title: "Request a Quote",
+  title: "Request a Dental Equipment Quote",
   description:
-    "Send your equipment or consumables list and get a consolidated quotation from R&R Newtech Dental Corporation — pricing, availability and delivery timelines, usually within one business day.",
+    "Send us your dental equipment or supplies list and get one quotation with pricing, availability and delivery times, usually within one business day.",
   alternates: { canonical: "/request-quote" },
 };
 

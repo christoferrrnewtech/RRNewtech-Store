@@ -370,8 +370,6 @@
       "email": "christofer.rrnewtech@gmail.com",
       "name": "christofer",
       "role": "marketing",
-      "passwordHash": "7e28f42f61e8698598c03fb96217cad263b440b340df5fe9ac44bb29fccbec73173bdf8af1398ad551049f9c4bd3cd002a4b18538891a2a56046726e0e480402",
-      "salt": "a194587058ef910e2003290843dddeef",
       "brandSlugs": [
         "curaprox",
         "kavoo",

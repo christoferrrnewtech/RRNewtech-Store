@@ -7,6 +7,8 @@ import { discountPercent } from "@/lib/format";
 
 /** Two rows, whatever the breakpoint — 8 cards on desktop, 6 on tablet, 4 on a phone. */
 const ROWS = 2;
+/** What those rows hold at the grid's widest, four columns. Cards past this could never be shown. */
+const MAX_CARDS = ROWS * 4;
 
 /**
  * "On promo now" — the products currently marked down.
@@ -35,7 +37,8 @@ export async function PromoShelf() {
       })),
     )
     .filter((it) => it.product.price > 0 && it.off !== null)
-    .sort((a, b) => b.off! - a.off!);
+    .sort((a, b) => b.off! - a.off!)
+    .slice(0, MAX_CARDS);
 
   if (items.length === 0) return null;
 

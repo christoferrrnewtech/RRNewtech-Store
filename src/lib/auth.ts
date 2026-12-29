@@ -3,8 +3,8 @@
  *
  * Credentials are owned by Firebase Authentication (project `rnr-dental-clinics`). Login verifies
  * the email + password against Firebase's Identity Toolkit, then loads the user's role and brand
- * scoping from the `storeAdminUsers/{uid}` document. The existing `admin@rnr.com` / `rnr@123`
- * account is seeded into Firebase Auth, so the same credentials keep working.
+ * scoping from the `storeAdminUsers/{uid}` document. Passwords are changed with
+ * `npm run admin:password`, and never written in this repository.
  *
  * We keep our own signed session cookie (rather than a Firebase session cookie) so the middleware,
  * layout guards, and every server action's `requireUser`/`requireAdmin`/`canEditBrand` calls are

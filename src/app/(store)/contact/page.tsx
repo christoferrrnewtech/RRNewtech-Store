@@ -11,7 +11,7 @@ import { customerName } from "@/lib/customers";
 import { formatPhone } from "@/lib/customer-fields";
 
 export const metadata: Metadata = {
-  title: "Contact Us",
+  title: "Contact Our Makati Office",
   description:
     "Get in touch with R&R Newtech Dental Corporation for orders, bulk pricing, and product inquiries. PH-based support, Monday to Saturday.",
   alternates: { canonical: "/contact" },

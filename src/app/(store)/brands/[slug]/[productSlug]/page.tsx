@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Container } from "@/components/ui/Container";
 import { Badge } from "@/components/ui/Badge";
 import { LinkButton } from "@/components/ui/Button";
@@ -8,11 +8,18 @@ import { BrandProductCard } from "@/components/shop/BrandProductCard";
 import { BrandProductGallery, type GalleryImg } from "@/components/shop/BrandProductGallery";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { ProductDescription } from "@/components/product/ProductDescription";
+import { JsonLd } from "@/components/analytics/JsonLd";
 import { getBrandBySlug, type Brand, type BrandProduct } from "@/lib/content";
-import { brandProductHref, contactSalesHref } from "@/lib/products";
+import { brandProductHref, contactSalesHref, findRenamedProduct } from "@/lib/products";
 import { brandCartItem } from "@/lib/cart-item";
 import { discountPercent, formatPHP } from "@/lib/format";
-import { SITE } from "@/lib/constants";
+import {
+  brandedName,
+  breadcrumbSchema,
+  productDescription,
+  productSchema,
+  productTitle,
+} from "@/lib/seo";
 
 /** Find a product on a brand by its slug, falling back to its id (legacy products have no slug). */
 function findProduct(brand: Brand, productSlug: string): BrandProduct | undefined {
@@ -32,16 +39,15 @@ export async function generateMetadata({
   const product = brand && findProduct(brand, productSlug);
   if (!brand || !product) return { title: "Product not found" };
 
-  const title = `${product.name} — ${brand.name}`;
-  const description = product.summary || `${product.name} from ${brand.name}.`;
+  const description = productDescription(product, brand.name);
   const image = product.image || brand.logo;
   return {
-    title,
+    title: { absolute: productTitle(product.name, brand.name) },
     description,
     alternates: { canonical: brandProductHref(brand.slug, product) },
     openGraph: {
       type: "website",
-      title,
+      title: brandedName(product.name, brand.name),
       description,
       images: image ? [{ url: image }] : undefined,
     },
@@ -62,7 +68,11 @@ export default async function BrandProductPage({
   if (!brand) notFound();
 
   const product = findProduct(brand, productSlug);
-  if (!product) notFound();
+  if (!product) {
+    const renamed = findRenamedProduct(brand.slug, brand.products, productSlug);
+    if (renamed) permanentRedirect(brandProductHref(brand.slug, renamed));
+    notFound();
+  }
 
   const usingLogo = !product.image;
   const off = product.contactSales ? null : discountPercent(product.price, product.compareAtPrice);
@@ -75,34 +85,17 @@ export default async function BrandProductPage({
 
   const siblings = brand.products.filter((p) => p.id !== product.id).slice(0, 4);
 
-  // JSON-LD: omit the Offer block for "contact sales" products (no public price).
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    description: product.summary || undefined,
-    image: product.image || brand.logo || undefined,
-    brand: { "@type": "Brand", name: brand.name },
-    ...(product.contactSales
-      ? {}
-      : {
-          offers: {
-            "@type": "Offer",
-            priceCurrency: "PHP",
-            price: product.price,
-            availability: product.inStock
-              ? "https://schema.org/InStock"
-              : "https://schema.org/OutOfStock",
-            url: `${SITE.url}${brandProductHref(brand.slug, product)}`,
-          },
-        }),
-  };
+  const schema = productSchema(product, brand);
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      {schema && <JsonLd data={schema} />}
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Brands", path: "/brands" },
+          { name: brand.name, path: `/brands/${brand.slug}` },
+          { name: product.name, path: brandProductHref(brand.slug, product) },
+        ])}
       />
       <Container className="py-10">
         <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted">

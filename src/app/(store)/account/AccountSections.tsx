@@ -417,12 +417,19 @@ export function OrderList({ orders }: { orders: Order[] }) {
                 <ul className="flex flex-col gap-1">
                   {order.lines.map((line) => (
                     <li key={`${line.source}:${line.id}`} className="flex justify-between gap-4">
-                      <Link
-                        href={line.href}
-                        className="min-w-0 truncate text-fg hover:text-brand-700"
-                      >
-                        <span className="text-muted">{line.quantity}×</span> {line.name}
-                      </Link>
+                      {/* "catalog" lines are from the removed placeholder products: no page to link to. */}
+                      {line.source === "brand" ? (
+                        <Link
+                          href={line.href}
+                          className="min-w-0 truncate text-fg hover:text-brand-700"
+                        >
+                          <span className="text-muted">{line.quantity}×</span> {line.name}
+                        </Link>
+                      ) : (
+                        <span className="min-w-0 truncate text-fg">
+                          <span className="text-muted">{line.quantity}×</span> {line.name}
+                        </span>
+                      )}
                       <span className="shrink-0 text-muted">{formatPHP(line.lineTotal)}</span>
                     </li>
                   ))}

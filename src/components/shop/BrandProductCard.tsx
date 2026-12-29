@@ -19,6 +19,7 @@ export function BrandProductCard({
   brandLogo,
   showBrand = false,
   categoryLabel,
+  eager = false,
 }: {
   product: BrandProduct;
   brandName: string;
@@ -29,6 +30,8 @@ export function BrandProductCard({
   showBrand?: boolean;
   /** Optional resolved category/subcategory label shown after the brand (parent resolves the name). */
   categoryLabel?: string;
+  /** Load the photo right away — for cards already on screen when the page opens. */
+  eager?: boolean;
 }) {
   const off = product.contactSales ? null : discountPercent(product.price, product.compareAtPrice);
   const image = product.image || brandLogo;
@@ -49,6 +52,7 @@ export function BrandProductCard({
           alt={product.name}
           fill
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 300px"
+          loading={eager ? "eager" : "lazy"}
           className={
             usingLogo
               ? "object-contain p-6"

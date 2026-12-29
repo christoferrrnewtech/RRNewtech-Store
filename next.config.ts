@@ -19,14 +19,35 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**": ["./data/ph-locations.json"],
   },
-  // Placeholder product imagery is served from picsum.photos in the seed catalog.
-  // Swap/remove these remote patterns once real product images are hosted (Phase 4 admin).
   images: {
+    // Must be spelled out, although it is Next's own default: Firebase App Hosting turns image
+    // resizing off unless the config sets this. Without it every photo went out at full size and
+    // straight from Firebase Storage, which bypasses the CDN and has browsers re-check it on every
+    // visit; and banners with a phone version showed that version on desktops too. Needs the memory
+    // set in apphosting.yaml.
+    unoptimized: false,
+    // Next's list without its near-duplicates (750, 1080, 2048). Every width is another address in
+    // the HTML of every photo, and another copy to resize and cache.
+    deviceSizes: [640, 828, 1200, 1920, 3840],
+    // Uploads get a new URL each time (see `storeUpload`), so a resized copy never goes stale. A
+    // long life means the CDN answers and the server rarely has to resize the same photo again.
+    minimumCacheTTL: 60 * 60 * 24 * 31,
+    // The server's own copies. App Hosting runs on Cloud Run, whose disk is memory, so they have to
+    // stay small.
+    maximumDiskCacheSize: 50_000_000,
     remotePatterns: [
+      // Only for orders placed while the placeholder catalog existed: their saved line images point
+      // here, and the admin order page still renders them.
       { protocol: "https", hostname: "picsum.photos" },
       { protocol: "https", hostname: "fastly.picsum.photos" },
       // Admin-uploaded images (banners, brand logos/heroes, gallery) served from Firebase Storage.
-      { protocol: "https", hostname: "firebasestorage.googleapis.com" },
+      // Only our bucket: the hostname alone would let anyone resize any Firebase project's images
+      // through this server.
+      {
+        protocol: "https",
+        hostname: "firebasestorage.googleapis.com",
+        pathname: "/v0/b/rnr-dental-clinics.firebasestorage.app/o/**",
+      },
     ],
     // 75 (Next's default) for product listing cards and small thumbnails; 85 for banners, brand
     // imagery, category tiles and product detail pages, where 75 visibly softens the image.
