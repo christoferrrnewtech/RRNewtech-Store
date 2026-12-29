@@ -7,10 +7,10 @@
  *
  *     npm run seed
  *
- * It writes: storeBanners, storeBrands, storeProducts, storeCategories, and creates the admin
- * accounts in Firebase Authentication + storeAdminUsers. Marketing users from the old JSON get a
- * freshly generated temporary password (the old scrypt hashes can't be migrated) — the script
- * prints those so you can pass them on.
+ * It writes: storeBanners, storeBrands, storeCategories, and creates the admin accounts in Firebase
+ * Authentication + storeAdminUsers. A new account gets a random temporary password, printed so you
+ * can pass it on; one that already exists keeps the password it has. Change either with
+ * `npm run admin:password`.
  */
 
 import { readFileSync, existsSync } from "node:fs";
@@ -126,42 +126,55 @@ async function deleteOldCollections() {
   }
 }
 
-/** Create (or update the password of) a Firebase Auth user; returns its uid. */
-async function ensureAuthUser(email: string, password: string, name: string): Promise<string> {
+/**
+ * The uid of the Firebase Auth account with this email, creating it if there isn't one. Only a new
+ * account gets a password, returned so it can be passed on: resetting an existing one here would
+ * undo a password somebody changed on purpose.
+ */
+async function ensureAuthUser(
+  email: string,
+  name: string,
+): Promise<{ uid: string; tempPassword?: string }> {
+  const tempPassword = crypto.randomBytes(12).toString("base64url");
   try {
-    const u = await auth.createUser({ email, password, displayName: name });
-    return u.uid;
+    const { uid } = await auth.createUser({ email, password: tempPassword, displayName: name });
+    return { uid, tempPassword };
   } catch (err) {
     if (err && typeof err === "object" && "code" in err && err.code === "auth/email-already-exists") {
-      const existing = await auth.getUserByEmail(email);
-      await auth.updateUser(existing.uid, { password, displayName: name });
-      return existing.uid;
+      const { uid } = await auth.getUserByEmail(email);
+      await auth.updateUser(uid, { displayName: name });
+      return { uid };
     }
     throw err;
   }
 }
 
+function reportAccount(role: string, email: string, tempPassword?: string) {
+  const password = tempPassword ? `TEMP PASSWORD: ${tempPassword}` : "already existed, password kept";
+  console.log(`✓ ${role} account: ${email} — ${password}`);
+}
+
 async function seedUsers() {
   const map: Record<string, unknown> = {};
 
-  // 1. The owner account — same credentials the app used before.
+  // 1. The owner account.
   const ownerEmail = "admin@rnr.com";
-  const ownerUid = await ensureAuthUser(ownerEmail, "rnr@123", "R&R Admin");
-  map[ownerUid] = { email: ownerEmail, name: "R&R Admin", role: "admin", brandSlugs: [] };
-  console.log(`✓ admin account: ${ownerEmail} / rnr@123`);
+  const ownerName = "R&R Admin";
+  const owner = await ensureAuthUser(ownerEmail, ownerName);
+  map[owner.uid] = { email: ownerEmail, name: ownerName, role: "admin", brandSlugs: [] };
+  reportAccount("admin", ownerEmail, owner.tempPassword);
 
-  // 2. Existing marketing users — new temp passwords (old scrypt hashes can't be migrated).
+  // 2. Marketing users.
   for (const u of content.users) {
     if (u.email.toLowerCase() === ownerEmail) continue;
-    const tempPassword = `rrnt-${crypto.randomBytes(4).toString("hex")}`;
-    const uid = await ensureAuthUser(u.email, tempPassword, u.name);
+    const { uid, tempPassword } = await ensureAuthUser(u.email, u.name);
     map[uid] = {
       email: u.email.toLowerCase(),
       name: u.name,
       role: u.role,
       brandSlugs: u.brandSlugs ?? [],
     };
-    console.log(`✓ ${u.role} account: ${u.email} — TEMP PASSWORD: ${tempPassword}`);
+    reportAccount(u.role, u.email, tempPassword);
   }
 
   await storeDoc(DOCS.users).set(map);
@@ -174,7 +187,7 @@ async function main() {
   await seedCategories();
   await seedUsers();
   await deleteOldCollections();
-  console.log("\nDone. Set any temporary passwords above with their owners.");
+  console.log("\nDone. Replace any temporary password above with: npm run admin:password");
 }
 
 main().then(
