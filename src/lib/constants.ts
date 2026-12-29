@@ -48,6 +48,8 @@ export const ADDRESS_LINE = `${ADDRESS.street}, ${ADDRESS.locality}, ${ADDRESS.c
 
 export const SITE = {
   name: "R&R Newtech Dental",
+  // Ends page titles, where every character counts. Google shows the full name beside them anyway.
+  shortName: "R&R Newtech",
   legalName: "R&R Newtech Dental Corporation",
   // Shown to customers in the terms and privacy copy and stamped on the OG image, so it has to be
   // the domain they actually typed — not an aspirational one.
@@ -118,8 +120,6 @@ export const SECTIONS = {
   promoShelf: true, // "On promo now" — two rows of marked-down products
   brandWall: true, // "Brands we distribute" logo grid
   clinicCta: true, // "Opening or upgrading a clinic?" dark band above the footer
-  digitalDentistry: false, // "Featured · Digital Dentistry" promo shelf on the landing view
-  allProducts: false, // "All Products" catalog on the *unfiltered* landing view
 } as const;
 
 /**

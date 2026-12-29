@@ -9,9 +9,9 @@ import { getSessions } from "@/lib/content";
 import { SITE, type NavIconKey } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: "Education & Training",
+  title: "Dental Seminars & Training Philippines",
   description:
-    "Upcoming seminars, hands-on workshops and product demos from R&R Newtech Dental — dates, venues and registration for dentists and clinic staff across the Philippines.",
+    "Upcoming dental seminars, hands-on workshops and product demos: dates, venues and registration for dentists and clinic staff across the Philippines.",
   alternates: { canonical: "/education-training" },
 };
 

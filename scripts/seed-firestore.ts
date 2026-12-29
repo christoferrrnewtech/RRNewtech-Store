@@ -19,7 +19,7 @@ import crypto from "node:crypto";
 import { cert, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
-import { PRODUCT_SEED, CATEGORIES, brandSlug, productImageUrl } from "../src/lib/products";
+import { CATEGORIES } from "../src/lib/products";
 
 const ROOT = process.cwd();
 
@@ -49,7 +49,6 @@ const LANDING = "R&RLandingPage";
 const DOCS = {
   banner: "banner",
   brand: "brand",
-  product: "product",
   categories: "categories",
   users: "users",
 } as const;
@@ -103,31 +102,11 @@ async function seedBrands() {
     };
     void featuredProductSlugs; // replaced by brand-owned `products`
 
-    // Seed each brand's products from the matching seed catalog entries (lightweight shape).
-    const products = PRODUCT_SEED.filter((p) => brandSlug(p.brand) === slug).map((p) => ({
-      id: p.slug,
-      name: p.name,
-      price: p.price,
-      compareAtPrice: p.compareAtPrice,
-      summary: p.summary,
-      image: p.useBrandLogo ? "" : productImageUrl(p, 800),
-      inStock: p.inStock,
-    }));
-
-    map[slug] = { ...rest, products };
+    // Products are added in the admin; there is no placeholder catalog to seed them from.
+    map[slug] = { ...rest, products: [] };
   }
   await storeDoc(DOCS.brand).set(map);
   console.log(`✓ R&RLandingPage/brand: ${content.brands.length}`);
-}
-
-async function seedProducts() {
-  const map: Record<string, unknown> = {};
-  PRODUCT_SEED.forEach((p, order) => {
-    const { slug, ...rest } = p;
-    map[slug] = { ...rest, brandSlug: brandSlug(p.brand), order }; // brandSlug = FK to brand
-  });
-  await storeDoc(DOCS.product).set(map);
-  console.log(`✓ R&RLandingPage/product: ${PRODUCT_SEED.length}`);
 }
 
 async function seedCategories() {
@@ -192,7 +171,6 @@ async function main() {
   console.log(`Seeding Firestore project "${process.env.FIREBASE_PROJECT_ID}"…\n`);
   await seedBanners();
   await seedBrands();
-  await seedProducts();
   await seedCategories();
   await seedUsers();
   await deleteOldCollections();

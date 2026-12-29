@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { Container } from "@/components/ui/Container";
 import { LinkButton } from "@/components/ui/Button";
+
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
@@ -13,7 +16,7 @@ export default function NotFound() {
       </p>
       <div className="flex gap-3">
         <LinkButton href="/">Go home</LinkButton>
-        <LinkButton href="/" variant="secondary">Browse the shop</LinkButton>
+        <LinkButton href="/shop" variant="secondary">Browse the shop</LinkButton>
       </div>
     </Container>
   );

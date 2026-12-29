@@ -22,8 +22,7 @@ function bound(raw?: string): number | undefined {
  * page's <h1>.
  *
  * Params are validated here rather than in the page: the filters run on the admin-managed brand
- * catalog, whose category slugs are a different vocabulary from the legacy CATEGORY_MAP the home
- * page validates `?category=` against for its search-results view.
+ * catalog, so the valid category and brand slugs come from Firestore.
  */
 export async function HomeCatalog({
   category,

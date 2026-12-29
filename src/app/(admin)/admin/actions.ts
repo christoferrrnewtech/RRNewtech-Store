@@ -80,7 +80,7 @@ import {
   INQUIRY_STATUS_LABELS,
   type InquiryStatus,
 } from "@/lib/inquiry-status";
-import { brandSlug, brandProductSlugify } from "@/lib/products";
+import { brandSlug, brandProductSlugify, previousSlugsFor } from "@/lib/products";
 import { BRAND_GROUPS } from "@/lib/constants";
 // NB: ActionState is NOT re-exported from here. A `export type { … }` in a "use server" module is
 // picked up by the server-action transform as a runtime export and fails the build — consumers
@@ -121,7 +121,6 @@ function revalidateStorefront(slug?: string) {
   if (slug) revalidatePath(`/brands/${slug}`, "layout");
   // Category pages list brand products, so refresh them all when brand content changes.
   revalidatePath("/categories/[slug]", "page");
-  revalidatePath("/sitemap.xml");
 }
 
 /**
@@ -839,6 +838,7 @@ export async function saveBrandProductsAction(_prev: ActionState, form: FormData
       }
       // ---- END TEMPORARY DIAGNOSTIC ----
 
+      const before = new Map(brand.products.map((p) => [p.id, p]));
       const usedSlugs = new Set<string>();
       const out: BrandProduct[] = [];
       for (let i = 0; i < names.length; i++) {
@@ -848,7 +848,8 @@ export async function saveBrandProductsAction(_prev: ActionState, form: FormData
         const id = ids[i] || crypto.randomUUID();
 
         // Slug always follows the current name (deduped within the brand); the read path recomputes
-        // it too, so URLs never drift from a renamed product.
+        // it too, so URLs never drift from a renamed product. The old slug is kept in
+        // `previousSlugs` so links and search results for the old name redirect.
         let slug = brandProductSlugify(name, id);
         if (usedSlugs.has(slug)) {
           let n = 2;
@@ -887,6 +888,7 @@ export async function saveBrandProductsAction(_prev: ActionState, form: FormData
         out.push({
           id,
           slug,
+          previousSlugs: previousSlugsFor(before.get(id), slug),
           name,
           price,
           compareAtPrice: compareAt > price ? compareAt : undefined,

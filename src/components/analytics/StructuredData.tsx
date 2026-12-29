@@ -1,8 +1,11 @@
+import { JsonLd } from "@/components/analytics/JsonLd";
 import { SITE } from "@/lib/constants";
+import { ORGANIZATION_ID } from "@/lib/seo";
 
 /**
  * Site-wide JSON-LD: Organization/Store + WebSite (with sitelinks search box).
- * Product-level JSON-LD lives on each product page (ProductJsonLd).
+ * Product-level JSON-LD lives on each product page (brands/[slug]/[productSlug]), and the shipping
+ * policy, which adds to this Organization by its @id, on /shipping-returns.
  */
 export function StructuredData() {
   const schema = {
@@ -10,6 +13,7 @@ export function StructuredData() {
     "@graph": [
       {
         "@type": ["Organization", "Store"],
+        "@id": ORGANIZATION_ID,
         name: SITE.legalName,
         alternateName: SITE.name,
         url: SITE.url,
@@ -53,10 +57,5 @@ export function StructuredData() {
     ],
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-    />
-  );
+  return <JsonLd data={schema} />;
 }

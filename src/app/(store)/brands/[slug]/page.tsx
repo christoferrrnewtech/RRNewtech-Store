@@ -5,9 +5,12 @@ import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/Container";
 import { LinkButton } from "@/components/ui/Button";
 import { BrandProducts } from "@/components/shop/BrandProducts";
+import { JsonLd } from "@/components/analytics/JsonLd";
 import { getBrandBySlug, getCategories, youtubeEmbedId } from "@/lib/content";
 import { brandProductFacets } from "@/lib/brand-facets";
 import { SITE } from "@/lib/constants";
+import { cardProduct } from "@/lib/products";
+import { brandDescription, brandTitle, breadcrumbSchema } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -18,16 +21,18 @@ export async function generateMetadata({
   const brand = await getBrandBySlug(slug);
   if (!brand) return { title: "Brand not found" };
 
-  const title = `${brand.name} — Dental Products in the Philippines`;
+  const title = brandTitle(brand);
+  const description = brandDescription(brand);
   return {
-    title,
-    description: brand.blurb,
+    title: { absolute: title },
+    description,
     alternates: { canonical: `/brands/${brand.slug}` },
     openGraph: {
       type: "website",
       title,
-      description: brand.blurb,
-      images: [{ url: `${SITE.url}${brand.heroImage ?? brand.logo}` }],
+      description,
+      // Uploads are absolute URLs, seeded logos are paths; metadataBase resolves the latter.
+      images: [{ url: brand.heroImage || brand.logo }],
     },
   };
 }
@@ -52,6 +57,13 @@ export default async function BrandPage({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Brands", path: "/brands" },
+          { name: brand.name, path: `/brands/${brand.slug}` },
+        ])}
+      />
+
       {/* Full-bleed brand band, flush under the sticky header. Uses the 1489/551 upload
           shape, so the artwork is shown whole — the earlier fixed heights showed only ~half of a
           typical hero upload.
@@ -179,7 +191,7 @@ export default async function BrandPage({
               {brand.name} products
             </h2>
             <BrandProducts
-              products={products}
+              products={products.map(cardProduct)}
               brandName={brand.name}
               brandSlug={brand.slug}
               brandLogo={brand.logo}

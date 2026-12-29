@@ -11,6 +11,7 @@ import {
   type ButtonColors,
 } from "@/lib/banner-style";
 import { Fragment, type CSSProperties } from "react";
+import { preload } from "react-dom";
 
 /** Copy with each `<br>` (or newline) rendered as a real line break. */
 function Lines({ text }: { text: string }) {
@@ -41,6 +42,7 @@ type SlideLayout = "responsive" | "phone" | "desktop";
 
 /** Tailwind's `md` and up, where the main artwork takes over from the phone one. */
 const DESKTOP_QUERY = "(min-width: 768px)";
+const PHONE_QUERY = "(max-width: 767.98px)";
 
 /**
  * The slide's shape: 2.16:1 (1191×551) on phones, 2.7:1 (1489×551) from md up, whichever image is
@@ -73,17 +75,37 @@ function SlideImage({
     return <Image {...common} src={src} alt={banner.alt} className="object-cover" />;
   }
 
-  const {
-    props: { srcSet: desktopSrcSet },
-  } = getImageProps({ ...common, src: banner.image, alt: banner.alt });
-  const { props } = getImageProps({ ...common, src: mobile, alt: banner.alt });
+  const { props: desktop } = getImageProps({ ...common, src: banner.image, alt: banner.alt });
+  const { props: phone } = getImageProps({ ...common, src: mobile, alt: banner.alt });
+
+  // `<Image priority>` preloads itself; a `<picture>` has to ask, once per version of the artwork.
+  if (priority) {
+    for (const [image, media] of [
+      [desktop, DESKTOP_QUERY],
+      [phone, PHONE_QUERY],
+    ] as const) {
+      preload(image.src, {
+        as: "image",
+        imageSrcSet: image.srcSet,
+        imageSizes: common.sizes,
+        media,
+        fetchPriority: "high",
+      });
+    }
+  }
 
   return (
     // Positioned so it fills the frame instead of taking a grid cell of its own.
     <picture className="absolute inset-0">
-      <source media={DESKTOP_QUERY} srcSet={desktopSrcSet} sizes={common.sizes} />
+      {/* There is no srcSet when image resizing is off, and browsers skip a <source> without one:
+          desktops then fall through to the phone artwork below. */}
+      <source
+        media={DESKTOP_QUERY}
+        srcSet={desktop.srcSet ?? desktop.src}
+        sizes={common.sizes}
+      />
       {/* getImageProps supplies the optimized src, srcSet and loading attributes. */}
-      <img {...props} alt={banner.alt} className="object-cover" />
+      <img {...phone} alt={banner.alt} className="object-cover" />
     </picture>
   );
 }
@@ -109,21 +131,20 @@ function SlideImage({
 export function HeroSlide({
   banner,
   priority = false,
-  headingLevel = "h1",
+  artwork = true,
   layout = "responsive",
 }: {
   banner: Banner;
   /** True for the first slide — it's the LCP element. */
   priority?: boolean;
-  /** Slides after the first aren't the page's h1. */
-  headingLevel?: "h1" | "h2";
+  /** False holds the image back, leaving the copy on the slide's pale background. */
+  artwork?: boolean;
   /**
    * Which artwork and shape to use. `responsive` (the storefront) switches at md by viewport;
    * `phone`/`desktop` pin one, so the admin can preview both on one desktop screen.
    */
   layout?: SlideLayout;
 }) {
-  const Heading = headingLevel;
   const hasCopy = Boolean(banner.eyebrow || banner.heading || banner.body);
   const primaryCta = banner.ctaLabel && banner.ctaHref;
   const altCta = banner.ctaAltLabel && banner.ctaAltHref;
@@ -137,7 +158,7 @@ export function HeroSlide({
           covers the whole frame — identical to this box unless overlay copy has made the frame
           taller. */}
       <div className={`col-start-1 row-start-1 w-full ${aspectClass(layout)}`} />
-      {banner.image ? (
+      {banner.image && artwork ? (
         <SlideImage banner={banner} priority={priority} layout={layout} />
       ) : (
         // No artwork yet — a pale brand-blue field still reads as a designed hero, and keeps the
@@ -160,7 +181,8 @@ export function HeroSlide({
               </p>
             )}
             {banner.heading && (
-              <Heading
+              // The page has its own h1: slides rotate, and many are images with no heading.
+              <h2
                 className="font-[family-name:var(--font-display)] font-bold leading-[1.05]"
                 style={{
                   color: style.headingColor,
@@ -169,7 +191,7 @@ export function HeroSlide({
                 }}
               >
                 <Lines text={banner.heading} />
-              </Heading>
+              </h2>
             )}
             {banner.body && (
               <p

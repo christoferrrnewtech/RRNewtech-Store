@@ -15,6 +15,10 @@
 runConfig:
   minInstances: 0
   maxInstances: 2
+  # Twice the default. Resizing photos (`images` in next.config.ts) peaked at about 420 MB when
+  # several visitors opened pages whose photos weren't cached yet, too close to the default 512:
+  # a server that runs out is killed along with every request it is handling.
+  memoryMiB: 1024
 
 env:
   # --- Non-secret Firebase config ---

@@ -9,6 +9,7 @@ import { getSessionBySlug, todayInManila } from "@/lib/content";
 import { formatSessionDate } from "@/lib/format";
 import { safeHref, externalLinkProps } from "@/lib/links";
 import { SITE } from "@/lib/constants";
+import { metaDescription } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -19,13 +20,14 @@ export async function generateMetadata({
   const session = await getSessionBySlug(slug).catch(() => undefined);
   if (!session) return { title: "Session not found" };
 
+  const description = metaDescription(session.summary || session.about || "");
   return {
     title: session.title,
-    description: session.summary || session.about,
+    description,
     alternates: { canonical: `/education-training/${slug}` },
     openGraph: {
       title: session.title,
-      description: session.summary || session.about,
+      description,
       ...(session.image ? { images: [session.image] } : {}),
     },
   };

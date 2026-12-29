@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/analytics/JsonLd";
 import { Container } from "@/components/ui/Container";
 import { FAQS } from "@/lib/constants";
 
@@ -23,10 +24,7 @@ const faqSchema = {
 export default function FaqPage() {
   return (
     <Container className="py-12">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-      />
+      <JsonLd data={faqSchema} />
       <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold text-fg">
         Frequently asked questions
       </h1>

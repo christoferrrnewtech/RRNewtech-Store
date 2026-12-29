@@ -5,10 +5,10 @@ import { Container } from "@/components/ui/Container";
 import { HomeCatalog } from "@/components/home/HomeCatalog";
 
 export const metadata: Metadata = {
-  title: "Shop",
+  title: "Shop Dental Supplies & Equipment Online",
   description:
-    "Browse everything R&R Newtech Dental carries — imaging, lasers, 3D printing, chairs, " +
-    "infection control and everyday consumables. Filter by category, brand or price.",
+    "Browse dental supplies and equipment in the Philippines: imaging, lasers, 3D printing, " +
+    "infection control and oral care. Filter by category, brand or price.",
   alternates: { canonical: "/shop" },
 };
 

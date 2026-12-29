@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/analytics/JsonLd";
 import { Container } from "@/components/ui/Container";
 import { AllProductsGrid } from "@/components/home/AllProductsGrid";
 import { CatalogFilters } from "@/components/home/CatalogFilters";
 import { CatalogToolbar } from "@/components/home/CatalogToolbar";
 import type { CatalogSort as CatalogSortKey } from "@/components/home/HomeCatalog";
-import { getBrands, getCategories, getCategoriesWithProducts } from "@/lib/content";
+import { getBrands, getCategories, getCategoriesWithProducts, type Brand } from "@/lib/content";
 import { SITE } from "@/lib/constants";
+import { breadcrumbSchema, categoryDescription, categoryTitle } from "@/lib/seo";
 
 const SORTS = new Set<string>(["price-asc", "price-desc", "quote-first"]);
 
@@ -18,18 +21,36 @@ function bound(raw?: string): number | undefined {
   return Number.isFinite(n) && n >= 0 ? n : undefined;
 }
 
+/** How many products a category holds, and the brands that make them. */
+function stockIn(category: string, brands: Brand[]) {
+  const stockists = brands
+    .map((b) => ({
+      slug: b.slug,
+      name: b.name,
+      count: b.products.filter((p) => p.category === category).length,
+    }))
+    .filter((b) => b.count > 0);
+  return { stockists, count: stockists.reduce((n, b) => n + b.count, 0) };
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const cat = (await getCategories()).find((c) => c.slug === slug);
+  const [categories, brands] = await Promise.all([getCategories(), getBrands().catch(() => [])]);
+  const cat = categories.find((c) => c.slug === slug);
   if (!cat) return { title: "Category not found" };
+  const { count, stockists } = stockIn(slug, brands);
   return {
-    title: `${cat.name} — Dental Products in the Philippines`,
-    description: cat.blurb,
+    title: { absolute: categoryTitle(cat.name) },
+    description: categoryDescription(cat, count, stockists.map((b) => b.name)),
     alternates: { canonical: `/categories/${slug}` },
+    // An empty listing is a dead end for someone arriving from Google. This lifts by itself as soon
+    // as the category has a product. No brands at all means the read failed, not that every
+    // category is empty, and a passing fault must not tell Google to drop the page.
+    ...(brands.length > 0 && count === 0 && { robots: { index: false, follow: true } }),
   };
 }
 
@@ -67,6 +88,8 @@ export default async function CategoryPage({
   const cat = allCategories.find((c) => c.slug === slug);
   if (!cat) notFound();
 
+  const { count, stockists } = stockIn(slug, brands);
+
   // Subcategories that actually have something in them. Derived here rather than from
   // getCategoriesWithProducts(), which drops an unstocked CATEGORY entirely — that would 404 a real
   // but empty category instead of showing it with its "no products here yet" state.
@@ -93,6 +116,8 @@ export default async function CategoryPage({
 
   return (
     <Container className="py-12">
+      <JsonLd data={breadcrumbSchema([{ name: cat.name, path: `/categories/${slug}` }])} />
+
       <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted">
         <Link href="/" className="hover:text-brand-700">
           Home
@@ -107,6 +132,30 @@ export default async function CategoryPage({
           {cat.name}
         </h1>
         {cat.blurb && <p className="mt-2 text-muted">{cat.blurb}</p>}
+        {count > 0 && (
+          <p className="mt-2 text-muted">
+            {count} product{count === 1 ? "" : "s"} from{" "}
+            {stockists.map((b, i) => (
+              <Fragment key={b.slug}>
+                {i > 0 && (i === stockists.length - 1 ? " and " : ", ")}
+                <Link
+                  href={`/brands/${b.slug}`}
+                  className="font-semibold text-brand-700 hover:text-brand-800"
+                >
+                  {b.name}
+                </Link>
+              </Fragment>
+            ))}
+            , delivered across the Philippines. Buying for a clinic?{" "}
+            <Link
+              href="/request-quote"
+              className="font-semibold text-brand-700 hover:text-brand-800"
+            >
+              Request a quote
+            </Link>
+            .
+          </p>
+        )}
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">

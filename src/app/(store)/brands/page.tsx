@@ -3,13 +3,17 @@ import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { BrandGrid } from "@/components/home/BrandShowcase";
 import { SITE } from "@/lib/constants";
+import { getBrands } from "@/lib/content";
+import { brandsDescription } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Brands",
-  description:
-    "The brands R&R Newtech Dental carries — Sprintray, Rundeer, Philips Zoom, SOL Laser, Lasotronix, Curaprox, Kerr, Herculite and Kavoo.",
-  alternates: { canonical: "/brands" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const brands = await getBrands().catch(() => []);
+  return {
+    title: "Dental Brands We Distribute in the Philippines",
+    description: brandsDescription(brands.map((b) => b.name)),
+    alternates: { canonical: "/brands" },
+  };
+}
 
 /** Brand index — the same card grid as the home page, under its own page header. */
 export default function BrandsPage() {

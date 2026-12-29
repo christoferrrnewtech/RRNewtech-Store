@@ -487,7 +487,7 @@ function ScaledSlide({
         className="overflow-hidden rounded-xl border border-line"
       >
         <div style={{ width, zoom: scale }}>
-          <HeroSlide banner={banner} headingLevel="h2" layout={layout} />
+          <HeroSlide banner={banner} layout={layout} />
         </div>
       </div>
       <figcaption className="mt-1.5 text-xs text-muted">{caption}</figcaption>

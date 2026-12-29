@@ -37,6 +37,20 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
     return () => clearInterval(t);
   }, [paused, count, index]);
 
+  // Slides are stacked, so lazy loading counts them all as on screen and fetches every one at once,
+  // slowing down the only one being looked at. The rest wait for the page to finish loading, or for
+  // the first slide change if that comes sooner.
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    const done = () => setLoaded(true);
+    if (document.readyState === "complete") {
+      const t = setTimeout(done);
+      return () => clearTimeout(t);
+    }
+    window.addEventListener("load", done, { once: true });
+    return () => window.removeEventListener("load", done);
+  }, []);
+
   // Swipe: compare where the finger lifted with where it landed. Autoplay holds while a finger is
   // down so the slide can't change under it. A mostly-vertical drag is the page scrolling, not a
   // swipe — `touch-action: pan-y` hands those to the browser and keeps horizontal ones for us.
@@ -89,7 +103,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
               i === index ? "opacity-100" : "pointer-events-none opacity-0",
             ].join(" ")}
           >
-            <HeroSlide banner={b} priority={i === 0} headingLevel={i === 0 ? "h1" : "h2"} />
+            <HeroSlide banner={b} priority={i === 0} artwork={i === 0 || loaded || index > 0} />
           </div>
         ))}
       </div>

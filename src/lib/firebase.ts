@@ -27,7 +27,6 @@ export const LANDING = "R&RLandingPage";
 export const DOCS = {
   banner: "banner",
   brand: "brand",
-  product: "product",
   categories: "categories",
   users: "users",
   about: "about",
@@ -65,16 +64,22 @@ function initAdminApp(): App {
 
 // Lazily initialise on first access so simply importing the module (e.g. during a build step that
 // never touches Firestore) doesn't require credentials.
-let _db: Firestore | null = null;
+//
+// The database handle sits on globalThis, not in a module variable. Next bundles this file more than
+// once (pages and route handlers get separate copies), while firebase-admin hands every copy the same
+// Firestore, which accepts `settings()` only before its first use. With a variable per copy, the
+// second copy to run threw "Firestore has already been initialized" and failed that request.
+const shared = globalThis as typeof globalThis & { __storeDb?: Firestore };
 let _auth: Auth | null = null;
 
 export function getDb(): Firestore {
-  if (!_db) {
-    _db = getFirestore(initAdminApp());
+  if (!shared.__storeDb) {
+    const db = getFirestore(initAdminApp());
     // Let writes send `undefined` optional fields without throwing — they're simply omitted.
-    _db.settings({ ignoreUndefinedProperties: true });
+    db.settings({ ignoreUndefinedProperties: true });
+    shared.__storeDb = db;
   }
-  return _db;
+  return shared.__storeDb;
 }
 
 export function getAdminAuth(): Auth {

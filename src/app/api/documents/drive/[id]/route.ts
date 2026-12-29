@@ -1,4 +1,3 @@
-import { getAllProducts } from "@/lib/catalog";
 import { getBrands } from "@/lib/content";
 import { DRIVE_ID, driveFileId, parseInline } from "@/lib/product-description";
 
@@ -18,11 +17,8 @@ const MAX_BYTES = 50 * 1024 * 1024;
 const notFound = () => new Response("Not found", { status: 404 });
 
 async function linkedDriveIds(): Promise<Set<string>> {
-  const [products, brands] = await Promise.all([getAllProducts(), getBrands()]);
-  const descriptions = [
-    ...products.map((p) => p.description),
-    ...brands.flatMap((b) => b.products.map((p) => p.description)),
-  ];
+  const brands = await getBrands();
+  const descriptions = brands.flatMap((b) => b.products.map((p) => p.description));
   const ids = new Set<string>();
   for (const line of descriptions.flat()) {
     if (typeof line !== "string") continue;
